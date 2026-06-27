@@ -6,6 +6,7 @@ import TaskColumn from './components/TaskColumn'
 function App() {
   const [tasks, setTasks] = useState([])
   const [loading, setLoading] = useState(true)
+  const [filter, setFilter] = useState({ status: '', priority: '' })
 
   const loadTasks = async () => {
     try {
@@ -19,20 +20,26 @@ function App() {
     }
   }
 
-  useEffect(() => { loadTasks() }, [])
+  useEffect(() => {
+    loadTasks()
+  }, [])
 
   const handleAddTask = async (formData) => {
     try {
       await taskApi.create(formData)
       loadTasks()
-    } catch (error) { console.error('Ошибка создания:', error) }
+    } catch (error) {
+      console.error('Ошибка создания задачи:', error)
+    }
   }
 
   const handleUpdateTask = async (id, updatedTask) => {
     try {
       await taskApi.update(id, updatedTask)
       loadTasks()
-    } catch (error) { console.error('Ошибка обновления:', error) }
+    } catch (error) {
+      console.error('Ошибка обновления задачи:', error)
+    }
   }
 
   const handleDeleteTask = async (id) => {
@@ -40,25 +47,78 @@ function App() {
     try {
       await taskApi.delete(id)
       loadTasks()
-    } catch (error) { console.error('Ошибка удаления:', error) }
+    } catch (error) {
+      console.error('Ошибка удаления задачи:', error)
+    }
   }
 
+  const filteredTasks = tasks.filter(task => {
+    const statusMatch = !filter.status || task.status === filter.status
+    const priorityMatch = !filter.priority || task.priority === filter.priority
+    return statusMatch && priorityMatch
+  })
+
   return (
-    <div className="container py-4">
-      <header className="mb-4">
-        <h1 className="h3">Учебные задачи</h1>
-        <p className="text-muted">Управление задачами с визуальным отслеживанием статуса</p>
-      </header>
-      <AddTaskForm onAdd={handleAddTask} />
-      {loading ? (
-        <div className="text-center py-5"><div className="spinner-border text-primary" role="status"></div></div>
-      ) : (
-        <div className="row">
-          <TaskColumn title="К выполнению" status="Todo" tasks={tasks} onUpdate={handleUpdateTask} onDelete={handleDeleteTask} />
-          <TaskColumn title="В работе" status="InProgress" tasks={tasks} onUpdate={handleUpdateTask} onDelete={handleDeleteTask} />
-          <TaskColumn title="Сдано" status="Done" tasks={tasks} onUpdate={handleUpdateTask} onDelete={handleDeleteTask} />
+    <div>
+      <header className="app-header">
+        <div className="container">
+          <h1 className="app-title">Учебные задачи</h1>
+          <p className="app-subtitle">Управление задачами с визуальным отслеживанием статуса</p>
         </div>
-      )}
+      </header>
+
+      <div className="container">
+        <div className="form-card">
+          <AddTaskForm onAdd={handleAddTask} />
+        </div>
+
+        <div className="filter-bar">
+          <span className="filter-label">Фильтр:</span>
+          <select
+            className="form-select filter-select"
+            value={filter.status}
+            onChange={(e) => setFilter({ ...filter, status: e.target.value })}
+          >
+            <option value="">Все статусы</option>
+            <option value="Todo">К выполнению</option>
+            <option value="InProgress">В работе</option>
+            <option value="Done">Сдано</option>
+          </select>
+
+          <select
+            className="form-select filter-select"
+            value={filter.priority}
+            onChange={(e) => setFilter({ ...filter, priority: e.target.value })}
+          >
+            <option value="">Все приоритеты</option>
+            <option value="Low">Низкий</option>
+            <option value="Medium">Средний</option>
+            <option value="High">Высокий</option>
+          </select>
+
+          <button className="btn-reset" onClick={() => setFilter({ status: '', priority: '' })}>
+            Сбросить
+          </button>
+        </div>
+
+        {loading ? (
+          <div className="text-center py-5">
+            <div className="spinner-border text-primary" role="status"></div>
+          </div>
+        ) : (
+          <div className="row g-3">
+            <div className="col-md-4">
+              <TaskColumn title="К выполнению" status="Todo" tasks={filteredTasks} onUpdate={handleUpdateTask} onDelete={handleDeleteTask} />
+            </div>
+            <div className="col-md-4">
+              <TaskColumn title="В работе" status="InProgress" tasks={filteredTasks} onUpdate={handleUpdateTask} onDelete={handleDeleteTask} />
+            </div>
+            <div className="col-md-4">
+              <TaskColumn title="Сдано" status="Done" tasks={filteredTasks} onUpdate={handleUpdateTask} onDelete={handleDeleteTask} />
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   )
 }
